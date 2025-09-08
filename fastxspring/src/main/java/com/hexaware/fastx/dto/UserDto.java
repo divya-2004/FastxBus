@@ -1,0 +1,32 @@
+package com.hexaware.fastx.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+@NoArgsConstructor
+@Data 
+public class UserDto {
+	
+	private int userId;
+	
+	@NotBlank(message="Cannot be empty")
+	private String name;
+	
+	@NotBlank(message="Cannot be empty")
+	private String email;
+	
+	@NotBlank(message="Cannot be empty")
+	private String password;
+
+	@NotNull(message="Cannot be empty")
+	@Pattern(regexp="Male|Female|Other", message="Enter a valid option")
+	private String gender;
+	private String role;
+	@NotBlank(message="Cannot be empty")
+	@Pattern(regexp="\\d{10}", message="Enter a valid number")
+	private String contactNumber;
+
+}

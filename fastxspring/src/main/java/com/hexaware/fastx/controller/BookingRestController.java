@@ -1,0 +1,131 @@
+package com.hexaware.fastx.controller;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.hexaware.fastx.dto.BookingDto;
+import com.hexaware.fastx.dto.BookingResponseDto;
+import com.hexaware.fastx.entity.Booking;
+import com.hexaware.fastx.repository.SeatRepository;
+import com.hexaware.fastx.service.IBookingService;
+
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+
+/**
+ * Booking Controller
+ * @author Divya
+ * Modified: 10/08/2025
+ * create booking
+ * get booking by id
+ * get booking by user id
+ * cancel booking
+ * get all bookings
+ */
+
+@Slf4j
+@RestController
+@RequestMapping("/api/booking")
+@CrossOrigin(origins = "http://localhost:3000")
+public class BookingRestController {
+
+    @Autowired 
+    IBookingService service;
+    
+    @Autowired 
+    SeatRepository seatRepo;
+
+
+    @PostMapping("/create")
+    @PreAuthorize("hasAnyRole('User')")
+    public ResponseEntity<Booking> createBooking(@RequestBody @Valid BookingDto dto) {
+        log.info("REST API called: Create new Booking");
+        Booking savedBooking = service.createBooking(dto);
+        return ResponseEntity.status(HttpStatus.CREATED).body(savedBooking);
+    }
+
+    @GetMapping("/getbyid/{bookingId}")
+    @PreAuthorize("hasAnyRole('User','Admin')")
+    public Booking getBookingById(@PathVariable int bookingId){
+        log.info("REST API called: Get Booking by Id: {}", bookingId);
+        return service.getBookingByBookingId(bookingId);
+    }
+
+    @GetMapping("/getbyuser/{userId}")
+    @PreAuthorize("hasAnyRole('User','Admin')")
+    public List<Booking> getBookingByUser(@PathVariable int userId){
+        log.info("REST API called: Get Booking by user Id: {}", userId);
+        return service.getBookingByUserId(userId);
+    }
+    
+    @DeleteMapping("/cancel/{bookingId}")
+    @PreAuthorize("hasAnyRole('User','Admin')")
+    public ResponseEntity<BookingResponseDto> cancelBooking(@PathVariable int bookingId) {
+        log.info("REST API called: Booking cancelled by Id: {}", bookingId);
+
+        Booking booking = service.getBookingByBookingId(bookingId);
+        if (booking == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        
+        BookingResponseDto updatedBooking = service.cancelBookingAndReturnDto(bookingId);
+
+        log.info("Booking {} cancelled. Updated Payment Status: {}", 
+                 updatedBooking.getBookingId(), updatedBooking.getPaymentStatus());
+
+        return ResponseEntity.ok(updatedBooking);
+    }
+
+   /** @DeleteMapping("/cancel/{bookingId}")
+    @PreAuthorize("hasAnyRole('User','Admin')")
+    public ResponseEntity<String> cancelBooking(@PathVariable int bookingId) {
+        log.info("REST API called: Booking cancelled by Id: {}", bookingId);
+        Booking booking = service.getBookingByBookingId(bookingId);
+
+        if (booking == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Booking not found");
+        }
+
+        booking.setBookingStatus(Booking.BookingStatus.Cancelled);
+
+        Seat seat = booking.getSeat();
+        if (seat != null) {
+            seat.setBooked(false);
+            seatRepo.save(seat);
+        }
+
+        service.updateBooking(booking);
+        return ResponseEntity.ok("Booking cancellation requested. Awaiting refund.");
+    }*/
+
+
+    @GetMapping("/history/{userId}")
+    @PreAuthorize("hasAnyRole('User','Admin')")
+    public List<BookingResponseDto> getBookingsByUser(@PathVariable int userId) {
+        log.info("REST API called: Get Booking by user Id: {}", userId);
+        return service.getBookingHistoryByUser(userId);
+    }
+
+    
+    @GetMapping("/getall")
+    @PreAuthorize("hasAnyRole('Admin','Operator')")
+    public List<BookingResponseDto> getAllBooking(){
+        log.debug("REST API called: Get all Bookings");
+        return service.getAllBookingResponse();
+    }
+
+    
+}
